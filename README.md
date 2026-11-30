@@ -61,5 +61,17 @@ page without editing source code.
 docker compose down
 ```
 
-The current environment has Docker CLI but no running Docker Engine, so the
-container-backed healing flow has not been executed here.
+## Verified local runtime
+
+The local runtime was exercised with Docker Desktop, PostgreSQL 15.5,
+Healenium backend 3.5.1, the Healenium proxy, Selenium Grid, and its Chrome
+node. The baseline run against `login.html` passed (1 test). The follow-up run
+against `login_v2.html` also passed (1 test); proxy logs confirmed that
+Healenium recovered the changed password and login-button locators. Both runs
+used the commands above and Java 17.
+
+The runtime check used a separate local PostgreSQL container because an older
+container on this machine had a stale bind mount. On a fresh setup, the
+included `docker compose up -d` configuration initializes the schema from
+`db/sql/init.sql`. Only the Chrome node and the two local sample pages were
+tested; Edge and Firefox were not validated.
