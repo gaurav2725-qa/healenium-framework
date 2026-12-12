@@ -5,7 +5,7 @@ proxy, Selenium Grid, and two versions of a sample login page.
 
 ## Requirements
 
-- Java 17 and Maven
+- Java 25 and Maven
 - Docker Desktop with the Docker Engine running
 - Python 3 for the local static web server
 
@@ -34,6 +34,10 @@ docker compose ps
 
 Wait until the Selenium Grid and Healenium services are ready before running
 the tests.
+
+The GitHub Actions integration workflow starts a fresh PostgreSQL-backed
+service stack with a temporary CI-only password. It does not use or alter your
+local PostgreSQL data or credentials.
 
 ## Run the baseline and healing demonstration
 
@@ -68,8 +72,9 @@ Healenium backend 3.5.1, the Healenium proxy, Selenium Grid, and its Chrome
 node. The baseline run against `login.html` passed (1 test). The follow-up run
 against `login_v2.html` also passed (1 test). Proxy logs confirmed all three
 changed username, password, and login-button locators healed; the database
-recorded three selector and three healing entries. Both runs used the commands
-above and Java 17.
+recorded three selector and three healing entries. These historical runs used
+the commands above and Java 17; GitHub Actions validates the current Java 25
+target against a fresh CI database.
 
 The Compose PostgreSQL service initialized the `healenium` schema from
 `db/sql/init.sql`. Only the Chrome node and the two local sample pages were

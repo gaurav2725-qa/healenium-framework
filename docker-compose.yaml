@@ -75,6 +75,8 @@ services:
     container_name: node-chrome
     restart: on-failure
     shm_size: 2gb
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - selenium-hub
     environment:

@@ -1,0 +1,79 @@
+name: Healenium Integration Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Generate temporary PostgreSQL password
+        run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Start sample page
+        run: |
+          nohup python3 -m http.server 9000 --bind 0.0.0.0 --directory site \
+            >/tmp/healenium-page.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 --max-time 2 \
+            --fail http://localhost:9000/login.html
+
+      - name: Start isolated Healenium services
+        run: docker compose up -d postgres-db healenium selector-imitator hlm-proxy selenium-hub chrome
+
+      - name: Wait for services
+        shell: bash
+        run: |
+          for attempt in $(seq 1 60); do
+            postgres_ready=false
+            if docker compose exec -T postgres-db pg_isready -U healenium_user -d healenium >/dev/null 2>&1; then
+              postgres_ready=true
+            fi
+
+            backend_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --max-time 2 http://localhost:7878/ || true)
+            selenium_ready=false
+            if curl --silent --fail http://localhost:4444/status \
+              | jq -e '.value.ready and ([.value.nodes[]? | select(.availability == "UP") | .slots[]?.stereotype.browserName] | any(. == "chrome"))' \
+              >/dev/null; then
+              selenium_ready=true
+            fi
+            proxy_ready=false
+            if curl --silent --fail http://localhost:8085/status >/dev/null; then
+              proxy_ready=true
+            fi
+
+            if [[ "$postgres_ready" == true && "$backend_status" != "000" \
+              && "$selenium_ready" == true && "$proxy_ready" == true ]]; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          docker compose ps
+          exit 1
+
+      - name: Run integration tests
+        run: mvn --batch-mode --no-transfer-progress clean test
+
+      - name: Stop Healenium services
+        if: always()
+        run: docker compose down --volumes --remove-orphans
