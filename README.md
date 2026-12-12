@@ -3,6 +3,22 @@
 This project demonstrates Selenium locator healing through a local Healenium
 proxy, Selenium Grid, and two versions of a sample login page.
 
+## Description and workflow
+
+**Description:** A Selenium demonstration of Healenium locator healing through a local proxy, Selenium Grid,
+PostgreSQL-backed service, and two versions of a sample login page.
+
+**Workflow:**
+1. Serve `login.html`, start the Compose services, and run the baseline test to
+   register the original locators.
+2. Select `login_v2.html`, whose element IDs have changed, and run the same Selenium test
+   again.
+3. The proxy attempts to recover the changed locators; inspect the test result and Healenium
+   logs to verify healing.
+
+**Run and validate:** Use `mvn clean test` for the baseline. For the changed page, set
+   `$env:HEALENIUM_PAGE_URL` to `http://host.docker.internal:9000/login_v2.html` and run `mvn test`.
+
 ## Requirements
 
 - Java 25 and Maven
